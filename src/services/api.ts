@@ -3,7 +3,7 @@ import axios from 'axios'; // Librería para realizar peticiones HTTP desde el f
 // URL base de la API del backend.
 // Primero intenta usar la variable de entorno REACT_APP_API_URL (configurada en .env)
 // y, si no existe, usa por defecto el servidor local en el puerto 3001.
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
 // Crear instancia de axios
 // Se crea una instancia propia (no el axios global) para centralizar la configuración:

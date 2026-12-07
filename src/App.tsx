@@ -8,8 +8,8 @@ import { NotificationsProvider } from './contexts/NotificationsContext';
 import { EmployeeRequestsProvider } from './contexts/EmployeeRequestsContext';
 
 // Importaciones de páginas
-import Login from './pages/auth/Login';
-import Dashboard from './pages/dashboard/Dashboard';
+import Login from './views/auth/Login';
+import Dashboard from './views/dashboard/Dashboard';
 
 function App() {
   return (

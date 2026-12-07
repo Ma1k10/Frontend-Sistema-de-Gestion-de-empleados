@@ -9,7 +9,7 @@ import axios from 'axios'; // Librería para realizar peticiones HTTP desde el f
 
 // URL base de la API, se toma de la variable de entorno REACT_APP_API_URL
 // o se usa por defecto el servidor local en el puerto 3001 bajo /api.
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
 // Configurar axios para incluir el token en todas las peticiones
 // Se crea una instancia propia (distinta de api.js) porque este módulo necesita
