@@ -1,46 +1,122 @@
-# Getting Started with Create React App
+# Sistema de Gestión de Horarios — Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Frontend del sistema de gestión de horarios de empleados. Construido con **Next.js 16** (App Router) y **React 19**, consume una API REST en Node.js/Express.
 
-## Available Scripts
+## Tecnologías
 
-In the project directory, you can run:
+- **Next.js 16.5** + React 19 (App Router)
+- **Tailwind CSS** para estilos
+- **axios** para consumir la API
+- **JWT** para autenticación (guardado en el cliente)
+- **jspdf + html2canvas** para exportar reportes a PDF
+- **react-toastify** para notificaciones
+- **lucide-react** para iconos
 
-### `npm start`
+## Requisitos
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- Node.js 18+ (recomendado 20+)
+- npm
+- Backend corriendo en `http://localhost:3001` (ver proyecto `backend-sistema-gestion-usuarios`)
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## Instalación y ejecución
 
-### `npm test`
+```bash
+npm install
+npm run dev
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+La app queda disponible en `http://localhost:3000` (si el puerto está ocupado, Next.js usará el siguiente disponible, ej. 3002).
 
-### `npm run build`
+## Variables de entorno
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Crear un archivo `.env.local` en la raíz de `frontend/`:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001/api
+REACT_APP_API_URL=http://localhost:3001/api
+REACT_APP_ENV=development
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+`NEXT_PUBLIC_API_URL` es la variable principal; `REACT_APP_API_URL` se mantiene por compatibilidad con código heredado del proyecto CRA. Si no se define ninguna, el cliente usa `http://localhost:3001/api` por defecto.
 
-### `npm run eject`
+## Scripts
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+| Comando | Descripción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo con Turbopack |
+| `npm run build` | Build de producción |
+| `npm start` | Sirve el build de producción |
+| `npm run lint` | Ejecuta el linter |
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Estructura del proyecto
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+```
+frontend/
+├── app/                      # App Router de Next.js (rutas reales)
+│   ├── layout.js             # Layout raíz (navbar, providers)
+│   ├── page.js               # Página inicial / redirect
+│   ├── login/                # Inicio de sesión
+│   ├── register/             # Registro de usuarios
+│   ├── forgot-password/      # Recuperación de contraseña
+│   ├── reset-password/       # Restablecer contraseña
+│   ├── admin/                # Panel de administrador
+│   │   ├── employees/        # CRUD de empleados
+│   │   ├── schedules/        # Gestión de horarios
+│   │   ├── schedule-requests/# Aprobación de solicitudes de horario
+│   │   ├── employee-requests/# Solicitudes de empleados
+│   │   └── notifications/    # Notificaciones del admin
+│   ├── employee/             # Panel del empleado
+│   │   ├── my-schedules/     # Sus horarios asignados
+│   │   ├── my-requests/      # Sus solicitudes
+│   │   ├── create-request/   # Crear solicitud
+│   │   └── profile/          # Perfil del empleado
+│   ├── user/                 # Área del usuario solicitante
+│   └── not-found.js          # 404
+├── src/                      # Código compartido (en migración desde CRA)
+│   ├── components/           # Navbar, RoleGuard, ProtectedRoute
+│   ├── contexts/             # AuthContext, EmployeesContext, SchedulesContext, etc.
+│   ├── services/             # Capa de llamadas a la API (axios)
+│   ├── pages/                # Páginas del proyecto CRA anterior
+│   └── utils/                # pdfExport, helpers
+└── next.config.js            # Configuración de Next.js
+```
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+> **Nota:** `src/pages/` contiene el código del frontend original en Create React App. Las rutas activas están en `app/`; `src/` provee componentes, contextos y servicios compartidos. Existe un alias `react-router-dom` → `src/lib/router-compat.js` para compatibilidad durante la migración.
 
-## Learn More
+## Autenticación y roles
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+- Al registrarse, el usuario queda como **solicitante**.
+- El admin lo aprueba y lo convierte en **empleado**.
+- El login devuelve un **JWT** que se guarda en el cliente y se envía en cada petición (`Authorization: Bearer <token>`).
+- `AuthContext` expone el usuario actual; `RoleGuard` y `ProtectedRoute` restringen el acceso por rol:
+  - `admin` → panel `/admin`
+  - `empleado` → panel `/employee`
+  - `solicitante` → área `/user`
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+La seguridad real está en el backend: el frontend solo oculta opciones de UI.
+
+## Despliegue
+
+```bash
+npm run build
+npm start
+```
+
+Para producción, configurar `NEXT_PUBLIC_API_URL` apuntando a la URL pública del backend (ej. la instancia de Railway). El frontend puede desplegarse en Vercel, Railway u otro hosting Node.js.
+
+## Notas de configuración (`next.config.js`)
+
+- `reactStrictMode: true`
+- `images.unoptimized: true` (sin optimización de imágenes de Next)
+- `typescript.ignoreBuildErrors: true` — el proyecto es principalmente JavaScript; los archivos `.ts/.tsx` coexisten durante la migración
+- Alias de Turbopack para `react-router-dom` (compatibilidad con componentes heredados de CRA)
+
+## Flujo típico de uso
+
+1. Registro en `/register` (rol solicitante).
+2. El admin aprueba la solicitud en `/admin/employee-requests`.
+3. El admin crea horarios en `/admin/schedules`.
+4. El empleado ve sus turnos en `/employee/my-schedules`.
+5. El empleado crea solicitudes de cambio en `/employee/create-request`.
+6. El admin las aprueba/rechaza en `/admin/schedule-requests` y el empleado recibe notificación.
+7. Reportes exportables a PDF desde las vistas de listados.
