@@ -23,20 +23,10 @@ const api = axios.create({
   // necesario cuando el backend usa autenticación por cookies o CORS requiere credenciales.
 });
 
-// Interceptor de peticiones: Añade automáticamente el token JWT a cada petición
-// Esto permite que el backend identifique al usuario autenticado
-api.interceptors.request.use(
-  (config) => { // config: objeto de configuración de la petición (método, url, headers, etc.)
-    const token = localStorage.getItem('token'); // Recupera el token JWT guardado al hacer login
-    if (token) { // Solo se agrega el header si existe un token almacenado
-      config.headers.Authorization = `Bearer ${token}`; // Formato estándar de autenticación Bearer
-    }
-    return config; // Se devuelve la configuración modificada para continuar la petición
-  },
-  (error) => { // Se ejecuta si la petición falla ANTES de enviarse al servidor
-    return Promise.reject(error); // Rechaza la promesa para que el error llegue al llamador
-  }
-);
+// La autenticación se maneja mediante una cookie httpOnly que el backend
+// establece en el login. Como withCredentials está activo, el navegador la
+// envía automáticamente en cada petición; no hace falta agregar el token
+// manualmente al header Authorization.
 
 // Interceptor de respuestas: Maneja errores de autenticación y autorización
 // Si el token expira (401), cierra sesión y redirige al login
@@ -44,8 +34,7 @@ api.interceptors.response.use(
   (response) => response, // Si la respuesta fue exitosa, se devuelve sin modificaciones
   (error) => { // Se ejecuta cuando el servidor responde con error HTTP o falla la red
     if (error.response?.status === 401) {
-      // Token expirado o inválido, cerrar sesión
-      localStorage.removeItem('token'); // Elimina el token para invalidar la sesión local
+      // Sesión expirada o inválida: limpiar datos locales del usuario
       localStorage.removeItem('user'); // Elimina los datos del usuario guardados en localStorage
       // Evitar bucle de redirección si ya estamos en login
       if (window.location.pathname !== '/login') { // Solo redirige si no estamos ya en la página de login

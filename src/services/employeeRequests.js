@@ -19,26 +19,15 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json' // Los cuerpos de petición/respuesta viajan en formato JSON
   },
-  timeout: 30000 // 30 segundos de timeout para evitar peticiones colgadas
+  timeout: 30000, // 30 segundos de timeout para evitar peticiones colgadas
   // Las operaciones de aprobar/rechazar pueden tardar en el backend, por eso se
   // usa un timeout mayor que el de api.js (10s) para reducir cortes prematuros.
+  withCredentials: true // Envía la cookie httpOnly de sesión en las peticiones cross-origin
 });
 
-// Interceptor para incluir el token de autenticación
-// Se ejecuta ANTES de cada petición: agrega el token JWT guardado en localStorage
-// al header Authorization para que el backend identifique al usuario.
-api.interceptors.request.use(
-  (config) => { // config: objeto de configuración de la petición (método, url, headers, etc.)
-    const token = localStorage.getItem('token'); // Recupera el token JWT guardado al hacer login
-    if (token) { // Solo se agrega el header si existe un token almacenado
-      config.headers.Authorization = `Bearer ${token}`; // Formato estándar de autenticación Bearer
-    }
-    return config; // Se devuelve la configuración modificada para continuar la petición
-  },
-  (error) => { // Se ejecuta si la petición falla ANTES de enviarse al servidor
-    return Promise.reject(error); // Rechaza la promesa para que el error llegue al llamador
-  }
-);
+// La autenticación se maneja con la cookie httpOnly que el backend setea en el
+// login; el navegador la envía automáticamente (withCredentials), sin necesidad
+// de interceptores que lean el token.
 
 // Manejar errores de autenticación y abortos
 // Interceptor de respuestas: deja pasar las exitosas y transforma los errores
@@ -61,10 +50,12 @@ api.interceptors.response.use(
     }
     
     if (error.response?.status === 401) {
-      // Token expirado o inválido: se limpia la sesión local y se redirige al login.
-      localStorage.removeItem('token'); // Elimina el token para invalidar la sesión local
+      // Sesión expirada o inválida: se limpian los datos locales del usuario.
       localStorage.removeItem('user'); // Elimina los datos del usuario guardados en localStorage
-      window.location.href = '/login'; // Navegación completa a la pantalla de inicio de sesión
+      // Evitar bucle de redirección si ya estamos en login
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'; // Navegación completa a la pantalla de inicio de sesión
+      }
     }
     return Promise.reject(error); // Propaga el error para que el servicio que llamó lo maneje
   }

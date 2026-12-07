@@ -14,24 +14,13 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json', // Indica que los cuerpos de petición/respuesta viajan en formato JSON
   },
+  withCredentials: true, // Envía la cookie httpOnly de sesión en las peticiones cross-origin
 });
 
-// Interceptor para añadir token
-// Se ejecuta ANTES de cada petición HTTP: lee el token JWT guardado en localStorage
-// y lo agrega en el header Authorization con el esquema Bearer para que el backend
-// sepa qué usuario está haciendo la petición.
-api.interceptors.request.use(
-  (config) => { // config: objeto de configuración de la petición (método, url, headers, etc.)
-    const token = localStorage.getItem('token'); // Recupera el token almacenado al hacer login
-    if (token) { // Solo se agrega el header si existe un token guardado
-      config.headers.Authorization = `Bearer ${token}`; // Formato estándar: "Bearer <token>"
-    }
-    return config; // Se devuelve la configuración modificada para continuar la petición
-  },
-  (error) => { // Se ejecuta si la petición falla ANTES de enviarse al servidor
-    return Promise.reject(error); // Rechaza la promesa para que el error llegue al llamador
-  }
-);
+// La autenticación se maneja mediante una cookie httpOnly que el backend
+// establece en el login. Como withCredentials está activo, el navegador la
+// envía automáticamente en cada petición; no hace falta agregar el token
+// manualmente al header Authorization.
 
 // Interceptor para manejar errores
 // Se ejecuta DESPUÉS de cada respuesta: deja pasar las respuestas exitosas tal cual
@@ -40,10 +29,12 @@ api.interceptors.response.use(
   (response) => response, // Si la respuesta fue exitosa, se devuelve sin cambios
   (error) => { // Se ejecuta cuando el servidor responde con error HTTP o falla la red
     if (error.response?.status === 401 || error.response?.status === 403) {
-      // Token expirado o inválido (401 Unauthorized) o sin permisos (403 Forbidden)
-      localStorage.removeItem('token'); // Limpia el token para forzar una nueva autenticación
+      // Sesión expirada o inválida (401) o sin permisos (403)
       localStorage.removeItem('user'); // Limpia los datos del usuario guardados
-      window.location.href = '/login'; // Redirige al usuario a la página de inicio de sesión
+      // Evitar bucle de redirección si ya estamos en login
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'; // Redirige al usuario a la página de inicio de sesión
+      }
     }
     return Promise.reject(error); // Propaga el error para que el servicio que llamó lo maneje
   }
