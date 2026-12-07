@@ -76,13 +76,14 @@ const authReducer = (state, action) => {
       // Inicia carga de usuario: muestra loading
       return { ...state, loading: true };
     case AUTH_ACTIONS.LOAD_USER_SUCCESS:
-      // Usuario cargado: actualiza estado con datos del localStorage
+      // Usuario cargado: actualiza estado con los datos validados por el backend.
+      // El token ya no se guarda en el cliente: viaja en una cookie httpOnly.
       return {
         ...state,
         loading: false,
         isAuthenticated: true,
         user: action.payload,
-        token: localStorage.getItem('token')
+        token: null
       };
     case AUTH_ACTIONS.LOAD_USER_FAILURE:
       // Fallo al cargar usuario: limpia datos de autenticación
@@ -113,23 +114,28 @@ export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
   // Efecto que se ejecuta al montar el componente
-  // Intenta cargar los datos del usuario desde la base de datos
+  // Valida la sesión contra el backend usando la cookie httpOnly.
+  // El usuario en localStorage solo se usa como caché de UI; si la cookie
+  // expiró o es inválida, /auth/profile responde 401 y se limpia la sesión.
   useEffect(() => {
     const loadUser = async () => {
-      const token = localStorage.getItem('token');
       const userStr = localStorage.getItem('user');
 
-      if (token && userStr) {
-        try {
-          // Si hay token y usuario enla base de datos, los carga al estado
-          const user = JSON.parse(userStr);
-          dispatch({ type: AUTH_ACTIONS.LOAD_USER_SUCCESS, payload: user });
-        } catch (error) {
-          console.error('Error loading user:', error);
-          dispatch({ type: AUTH_ACTIONS.LOAD_USER_FAILURE });
-        }
-      } else {
-        // Si no hay datos, marca como no autenticado
+      if (!userStr) {
+        // Si no hay usuario cacheado, marca como no autenticado
+        dispatch({ type: AUTH_ACTIONS.LOAD_USER_FAILURE });
+        return;
+      }
+
+      try {
+        // Validar la sesión real: el backend lee el token desde la cookie httpOnly
+        const { user } = await authService.getProfile();
+        // Actualizar la caché local con los datos frescos del backend
+        localStorage.setItem('user', JSON.stringify(user));
+        dispatch({ type: AUTH_ACTIONS.LOAD_USER_SUCCESS, payload: user });
+      } catch (error) {
+        console.error('Error loading user:', error);
+        localStorage.removeItem('user');
         dispatch({ type: AUTH_ACTIONS.LOAD_USER_FAILURE });
       }
     };

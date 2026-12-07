@@ -27,13 +27,22 @@ export const authService = {
   // y el error debe manejarse en el componente que llama.
   login: async (correo: string, contraseña: string): Promise<LoginResponse> => {
     const response = await api.post('/auth/login', { correo, contraseña }); // POST /auth/login: envía credenciales al backend
-    const { token, user } = response.data.data; // Extrae token y usuario del cuerpo de la respuesta (formato { data: {...} })
+    const { user } = response.data.data; // Extrae el usuario del cuerpo de la respuesta (formato { data: {...} })
+    // El token JWT viaja en una cookie httpOnly seteada por el backend;
+    // el navegador la envía automáticamente en las peticiones siguientes.
     
-    // Guardar en localStorage
-    localStorage.setItem('token', token); // Persiste el token para que el interceptor lo envíe en futuras peticiones
+    // Guardar usuario en localStorage (solo datos de UI, no el token)
     localStorage.setItem('user', JSON.stringify(user)); // Guarda el usuario serializado en JSON para consultas locales
     
     return response.data.data; // Retorna el objeto completo { user, token } al componente
+  },
+
+  // Obtener perfil del usuario autenticado.
+  // El backend identifica al usuario por la cookie httpOnly de sesión.
+  // Retorna: la respuesta del backend con los datos actuales del perfil.
+  getProfile: async () => {
+    const response = await api.get('/auth/profile'); // GET /auth/profile: obtiene el perfil del usuario autenticado
+    return response.data.data; // Retorna el cuerpo de la respuesta (datos del perfil)
   },
 
   // Obtener usuario actual del localStorage
@@ -45,11 +54,11 @@ export const authService = {
   },
 
   // Verificar si está autenticado
-  // Comprueba únicamente si existe un token en localStorage (no valida su vigencia;
-  // la validación real la hace el backend en cada petición protegida).
-  // Retorna: booleano true si hay token, false en caso contrario.
+  // Comprueba únicamente si hay un usuario guardado en localStorage (no valida la
+  // sesión real; la cookie httpOnly la valida el backend en cada petición protegida).
+  // Retorna: booleano true si hay usuario almacenado, false en caso contrario.
   isAuthenticated: () => {
-    return !!localStorage.getItem('token'); // Convierte el valor a booleano con doble negación
+    return !!localStorage.getItem('user'); // Convierte el valor a booleano con doble negación
   },
 
   // Verificar rol
@@ -73,7 +82,7 @@ export const authService = {
       // Se ignora deliberadamente cualquier error: la sesión local debe cerrarse
       // aunque el backend no responda o el token ya no sea válido.
     }
-    localStorage.removeItem('token'); // Elimina el token para cerrar la sesión local
     localStorage.removeItem('user'); // Elimina los datos del usuario del localStorage
+    // La cookie httpOnly la elimina el backend en POST /auth/logout
   },
 };

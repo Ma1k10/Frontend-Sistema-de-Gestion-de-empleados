@@ -17,10 +17,11 @@ export const authService = {
   // y el componente que llama debe mostrar el mensaje correspondiente.
   login: async (correo, contraseña) => {
     const response = await api.post('/auth/login', { correo, contraseña }); // POST /auth/login: envía credenciales al backend
-    const { token, user } = response.data.data; // Extrae token y usuario del cuerpo de la respuesta (formato { data: {...} })
+    const { user } = response.data.data; // Extrae el usuario del cuerpo de la respuesta (formato { data: {...} })
+    // El token JWT viaja en una cookie httpOnly seteada por el backend;
+    // el navegador la envía automáticamente en las peticiones siguientes.
     
-    // Guardar en localStorage
-    localStorage.setItem('token', token); // Persiste el token para que el interceptor lo envíe en futuras peticiones
+    // Guardar usuario en localStorage (solo datos de UI, no el token)
     localStorage.setItem('user', JSON.stringify(user)); // Guarda el usuario serializado en JSON para consultas locales
     
     return response.data.data; // Retorna el objeto completo { user, token } al componente
@@ -64,12 +65,12 @@ export const authService = {
   // Solicita al backend un nuevo token JWT (útil cuando el token está por expirar).
   // No recibe parámetros: se identifica por el token actual en el header.
   // Retorna: la respuesta del backend con el nuevo { token, user }.
-  // Además actualiza localStorage con el nuevo token y los datos de usuario.
+  // El nuevo token llega en la cookie httpOnly; solo se actualiza el usuario en localStorage.
   refreshToken: async () => {
     const response = await api.post('/auth/refresh'); // POST /auth/refresh: pide un token nuevo al backend
-    const { token, user } = response.data.data; // Extrae el nuevo token y los datos del usuario
+    const { user } = response.data.data; // Extrae los datos del usuario
+    // El nuevo token llega en la cookie httpOnly; solo se actualiza el usuario local.
     
-    localStorage.setItem('token', token); // Reemplaza el token antiguo por el nuevo
     localStorage.setItem('user', JSON.stringify(user)); // Actualiza los datos del usuario guardados
     
     return response.data.data; // Retorna el objeto { token, user } actualizado
@@ -87,8 +88,8 @@ export const authService = {
       // Se ignora deliberadamente cualquier error: la sesión local debe cerrarse
       // aunque el backend no responda o el token ya no sea válido.
     }
-    localStorage.removeItem('token'); // Elimina el token para cerrar la sesión local
     localStorage.removeItem('user'); // Elimina los datos del usuario del localStorage
+    // La cookie httpOnly la elimina el backend en POST /auth/logout
   },
 
   // Obtener usuario actual del localStorage
@@ -100,11 +101,11 @@ export const authService = {
   },
 
   // Verificar si está autenticado
-  // Comprueba únicamente si existe un token en localStorage (no valida su vigencia;
-  // la validación real la hace el backend en cada petición protegida).
-  // Retorna: booleano true si hay token, false en caso contrario.
+  // Comprueba únicamente si hay un usuario guardado en localStorage (no valida la
+  // sesión real; la cookie httpOnly la valida el backend en cada petición protegida).
+  // Retorna: booleano true si hay usuario almacenado, false en caso contrario.
   isAuthenticated: () => {
-    return !!localStorage.getItem('token'); // Convierte el valor a booleano con doble negación
+    return !!localStorage.getItem('user'); // Convierte el valor a booleano con doble negación
   },
 
   // Verificar rol

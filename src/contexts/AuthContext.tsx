@@ -45,10 +45,10 @@ const AUTH_ACTIONS = {
 // Initial state
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('token'),
-  loading: false,
+  token: null, // El token viaja en una cookie httpOnly; no se guarda en el cliente
+  loading: true,
   error: null,
-  isAuthenticated: !!localStorage.getItem('token'),
+  isAuthenticated: false,
 };
 
 // Reducer
@@ -92,6 +92,28 @@ const authReducer = (state: AuthState, action: any): AuthState => {
         ...state,
         error: null,
       };
+    case AUTH_ACTIONS.LOAD_USER_START:
+      return {
+        ...state,
+        loading: true,
+      };
+    case AUTH_ACTIONS.LOAD_USER_SUCCESS:
+      return {
+        ...state,
+        loading: false,
+        user: action.payload,
+        token: null,
+        isAuthenticated: true,
+        error: null,
+      };
+    case AUTH_ACTIONS.LOAD_USER_FAILURE:
+      return {
+        ...state,
+        loading: false,
+        user: null,
+        token: null,
+        isAuthenticated: false,
+      };
     default:
       return state;
   }
@@ -103,6 +125,32 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Provider
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
+
+  // Cargar usuario al montar: valida la sesión contra el backend usando la
+  // cookie httpOnly. El usuario en localStorage es solo una caché de UI.
+  useEffect(() => {
+    const loadUser = async () => {
+      dispatch({ type: AUTH_ACTIONS.LOAD_USER_START });
+      const userStr = localStorage.getItem('user');
+
+      if (!userStr) {
+        dispatch({ type: AUTH_ACTIONS.LOAD_USER_FAILURE });
+        return;
+      }
+
+      try {
+        const { user } = await authService.getProfile();
+        localStorage.setItem('user', JSON.stringify(user));
+        dispatch({ type: AUTH_ACTIONS.LOAD_USER_SUCCESS, payload: user });
+      } catch (error) {
+        console.error('Error loading user:', error);
+        localStorage.removeItem('user');
+        dispatch({ type: AUTH_ACTIONS.LOAD_USER_FAILURE });
+      }
+    };
+
+    loadUser();
+  }, []);
 
   // Login
   const login = useCallback(async (correo: string, contraseña: string) => {
