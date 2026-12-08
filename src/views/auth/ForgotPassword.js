@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify'; // Librería para mostrar notificaciones tipo toast
-import axios from 'axios'; // Cliente HTTP para llamar al backend
+import api from '../../services/api'; // Instancia de axios configurada con la URL base del backend
 
 // Componente de la página "Recuperar Contraseña".
 // Permite solicitar la recuperación enviando el correo; el sistema envía un token
@@ -28,7 +28,7 @@ const ForgotPassword = () => {
 
     try {
       // Se envía el correo al endpoint de recuperación de contraseña del backend
-      const response = await axios.post('http://localhost:3001/api/auth/forgot-password', {
+      const response = await api.post('/auth/forgot-password', {
         correo: email
       });
 

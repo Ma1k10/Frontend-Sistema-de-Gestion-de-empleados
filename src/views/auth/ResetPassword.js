@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify'; // Librería para mostrar notificaciones tipo toast
-import axios from 'axios'; // Cliente HTTP para llamar al backend
+import api from '../../services/api'; // Instancia de axios configurada con la URL base del backend
 
 // Componente de la página "Restablecer Contraseña".
 // Permite al usuario ingresar el token de recuperación recibido por email
@@ -55,7 +55,7 @@ const ResetPassword = () => {
 
     try {
       // Se envía el token y la nueva contraseña al endpoint de restablecimiento
-      const response = await axios.post('/api/auth/reset-password', {
+      const response = await api.post('/auth/reset-password', {
         token: token,
         nueva_contraseña: newPassword
       });

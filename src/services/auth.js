@@ -115,5 +115,23 @@ export const authService = {
   hasRole: (role) => {
     const user = authService.getCurrentUser(); // Obtiene el usuario actual del localStorage
     return user && user.rol === role; // Compara el rol del usuario con el rol solicitado
+  },
+
+  // Solicitar recuperación de contraseña
+  // Envía el correo al backend para iniciar el flujo de recuperación.
+  // Parámetro: correo (email del usuario que solicita recuperar su contraseña).
+  // Retorna: la respuesta del backend confirmando la solicitud.
+  forgotPassword: async (correo) => {
+    const response = await api.post('/auth/forgot-password', { correo }); // POST /auth/forgot-password: inicia la recuperación
+    return response.data; // Retorna el cuerpo de la respuesta del backend
+  },
+
+  // Restablecer contraseña con token
+  // Parámetros: token (token de recuperación recibido por email) y
+  // nueva_contraseña (nueva contraseña a establecer).
+  // Retorna: la respuesta del backend confirmando el restablecimiento.
+  resetPassword: async (token, nueva_contraseña) => {
+    const response = await api.post('/auth/reset-password', { token, nueva_contraseña }); // POST /auth/reset-password: actualiza la contraseña
+    return response.data; // Retorna el cuerpo de la respuesta del backend
   }
 };
